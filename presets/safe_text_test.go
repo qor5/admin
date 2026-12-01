@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/qor5/x/v3/ui/vuetifyx"
 	h "github.com/theplant/htmlgo"
 )
 
@@ -33,7 +34,7 @@ func TestDefaultRenderersDoNotCompileObjectData(t *testing.T) {
 	cases := map[string]h.HTMLComponent{
 		"listing cell":      cfTextTd(obj, field, nil),
 		"readonly field":    cfReadonlyText(obj, field, nil),
-		"safeText directly": safeText(cstiPayload),
+		"SafeText directly": vuetifyx.SafeText(cstiPayload),
 	}
 	for name, comp := range cases {
 		t.Run(name, func(t *testing.T) {
