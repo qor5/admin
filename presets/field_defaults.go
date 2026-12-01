@@ -171,7 +171,8 @@ func (b *FieldDefaults) fieldTypeByTypeOrCreate(tv reflect.Type) (r *FieldDefaul
 }
 
 func cfTextTd(obj interface{}, field *FieldContext, ctx *web.EventContext) h.HTMLComponent {
-	return h.Td(h.Text(field.StringValue(obj)))
+	// v-pre goes on an inner span so the cell wrapper's @click on <td> keeps working.
+	return h.Td(vuetifyx.SafeText(field.StringValue(obj)))
 }
 
 func cfCheckbox(obj interface{}, field *FieldContext, ctx *web.EventContext) h.HTMLComponent {
