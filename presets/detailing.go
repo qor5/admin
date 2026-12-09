@@ -8,6 +8,7 @@ import (
 
 	"github.com/qor5/web/v3"
 	v "github.com/qor5/x/v3/ui/vuetify"
+	vx "github.com/qor5/x/v3/ui/vuetifyx"
 	h "github.com/theplant/htmlgo"
 
 	"github.com/qor5/admin/v3/presets/actions"
@@ -318,7 +319,7 @@ func (b *DetailingBuilder) showInDrawer(ctx *web.EventContext) (r web.EventRespo
 	}
 	titleCompo, ok := ctx.ContextValue(CtxPageTitleComponent).(h.HTMLComponent)
 	if !ok {
-		titleCompo = safeText(pr.PageTitle)
+		titleCompo = vx.SafeText(pr.PageTitle)
 	} else {
 		ctx.WithContextValue(CtxPageTitleComponent, nil)
 	}
@@ -499,7 +500,7 @@ func (b *DetailingBuilder) defaultBreadcrumbFunc(ctx *web.EventContext, obj any,
 		}
 	}
 	if titleComp == nil {
-		titleComp = safeText(title)
+		titleComp = vx.SafeText(title)
 	}
 	return func(ctx *web.EventContext, disableLast bool) (r []h.HTMLComponent) {
 		listingHref := b.mb.Info().ListingHref()
