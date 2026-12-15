@@ -123,7 +123,7 @@ func (b *ListingBuilder) PageFunc(pf web.PageFunc) (r *ListingBuilder) {
 	return b
 }
 
-// CellWrapperFunc Deprecated: Use WrapCell instead.
+// Deprecated: Use WrapCell instead.
 func (b *ListingBuilder) CellWrapperFunc(cwf vx.CellWrapperFunc) (r *ListingBuilder) {
 	b.cellWrapperFunc = cwf
 	return b
