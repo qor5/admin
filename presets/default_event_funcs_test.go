@@ -27,3 +27,20 @@ func TestDisableDefaultEventFuncsRejectsUnknownIDs(t *testing.T) {
 	}()
 	mb.DisableDefaultEventFuncs("presets_Updat")
 }
+
+func TestDisableDefaultEventFuncsExcept(t *testing.T) {
+	mb := New().Model(&disableDefaultEventsModel{})
+	mb.DisableDefaultEventFuncsExcept(actions.OpenListingDialog)
+	for _, d := range mb.defaultEventFuncs() {
+		if got, want := mb.disabledEventFuncs[d.id], d.id != actions.OpenListingDialog; got != want {
+			t.Errorf("%s switched off = %v, want %v", d.id, got, want)
+		}
+	}
+
+	defer func() {
+		if recover() == nil {
+			t.Error("keeping an id that is not a default event func's must panic")
+		}
+	}()
+	New().Model(&disableDefaultEventsModel{}).DisableDefaultEventFuncsExcept("presets_OpenListingDialg")
+}

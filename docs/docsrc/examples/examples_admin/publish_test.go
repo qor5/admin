@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/qor5/admin/v3/presets"
+	"github.com/qor5/admin/v3/presets/actions"
 	"github.com/qor5/admin/v3/presets/gorm2op"
 	"github.com/qor5/admin/v3/publish"
 	"github.com/qor5/web/v3"
@@ -293,8 +294,9 @@ func TestPublish(t *testing.T) {
 		},
 	}
 
-	// The version list dialog's default editing has none of the parent model's scoping, validators
-	// or save logic, so presets' default editing events on it are refused, and change nothing.
+	// The version list dialog's default editing and detailing have none of the parent model's
+	// scoping, validators or save logic, so presets' default events on it, all but the listing
+	// dialog, are refused, render nothing and change nothing.
 	productRow := func(t *testing.T) (count int64, name string) {
 		t.Helper()
 		require.NoError(t, TestDB.Table("with_publish_products").Where("id = 1 AND version = ?", "2024-05-20-v01").Count(&count).Error)
@@ -303,7 +305,11 @@ func TestPublish(t *testing.T) {
 		}
 		return count, name
 	}
-	for _, event := range []string{"presets_New", "presets_Edit", "presets_Validate", "presets_Update", "presets_DoDelete"} {
+	for _, event := range []string{
+		actions.New, actions.Edit, actions.Validate, actions.Update, actions.DoDelete,
+		actions.DetailingDrawer, actions.Action, actions.DoAction, actions.DeleteConfirmation,
+		actions.AddRowEvent, actions.RemoveRowEvent, actions.SortEvent,
+	} {
 		cases = append(cases, multipartestutils.TestCase{
 			Name:  "version dialog refuses " + event,
 			Debug: true,
@@ -320,6 +326,7 @@ func TestPublish(t *testing.T) {
 			EventResponseMatch: func(t *testing.T, er *multipartestutils.TestEventResponse) {
 				require.Contains(t, er.RunScript, "permission denied")
 				require.Empty(t, er.UpdatePortals)
+				require.NotContains(t, er.Body, "Hello Product")
 				count, name := productRow(t)
 				require.Equal(t, int64(1), count, "the version must not be deleted")
 				require.Equal(t, "Hello Product", name, "the version must not be changed")
