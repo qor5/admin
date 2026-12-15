@@ -327,6 +327,11 @@ func configureVersionListDialog(db *gorm.DB, pb *Builder, b *presets.Builder, pm
 	mb := b.Model(pm.NewModel()).
 		URIName(pm.Info().URIName() + VersionListDialogURISuffix).
 		InMenu(false)
+	// The dialog lists versions and renames, deletes and selects them through publish's own events.
+	// It checks the parent model's permissions, but its default editing has none of the parent's
+	// fetch scoping, validators or save logic: presets' default New, Edit, Validate, Update and
+	// DoDelete on it would read, write or delete any version by id past all of them.
+	mb.DisableDefaultEventFuncs(actions.New, actions.Edit, actions.Validate, actions.Update, actions.DoDelete)
 
 	mb.WrapVerifier(func(in func() *perm.Verifier) func() *perm.Verifier {
 		return func() *perm.Verifier {

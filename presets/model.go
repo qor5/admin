@@ -45,6 +45,8 @@ type ModelBuilder struct {
 	singleton           bool
 	plugins             []ModelPlugin
 	mustGetMessages     func(r *http.Request) *Messages
+	// disabledEventFuncs holds the default event funcs DisableDefaultEventFuncs switched off.
+	disabledEventFuncs map[string]bool
 	web.EventsHub
 }
 
@@ -114,23 +116,73 @@ func (mb *ModelBuilder) LabelName(f func(evCtx *web.EventContext, singular bool)
 	return mb
 }
 
+func (mb *ModelBuilder) defaultEventFuncs() []struct {
+	id string
+	ef web.EventFunc
+} {
+	return []struct {
+		id string
+		ef web.EventFunc
+	}{
+		{actions.New, mb.editing.formNew},
+		{actions.Edit, mb.editing.formEdit},
+		{actions.Validate, mb.editing.doValidate},
+		{actions.Update, mb.editing.defaultUpdate},
+		{actions.DoDelete, mb.editing.doDelete},
+
+		{actions.Action, mb.detailing.openActionDialog},
+		{actions.DoAction, mb.detailing.doAction},
+		{actions.DetailingDrawer, mb.detailing.showInDrawer},
+		{actions.DeleteConfirmation, mb.listing.deleteConfirmation},
+		{actions.OpenListingDialog, mb.listing.openListingDialog},
+
+		// list editor
+		{actions.AddRowEvent, addListItemRow(mb)},
+		{actions.RemoveRowEvent, removeListItemRow(mb)},
+		{actions.SortEvent, sortListItems(mb)},
+	}
+}
+
 func (mb *ModelBuilder) registerDefaultEventFuncs() {
-	mb.RegisterEventFunc(actions.New, mb.editing.formNew)
-	mb.RegisterEventFunc(actions.Edit, mb.editing.formEdit)
-	mb.RegisterEventFunc(actions.Validate, mb.editing.doValidate)
-	mb.RegisterEventFunc(actions.Update, mb.editing.defaultUpdate)
-	mb.RegisterEventFunc(actions.DoDelete, mb.editing.doDelete)
+	for _, d := range mb.defaultEventFuncs() {
+		mb.RegisterEventFunc(d.id, mb.unlessDisabled(d.id, d.ef))
+	}
+}
 
-	mb.RegisterEventFunc(actions.Action, mb.detailing.openActionDialog)
-	mb.RegisterEventFunc(actions.DoAction, mb.detailing.doAction)
-	mb.RegisterEventFunc(actions.DetailingDrawer, mb.detailing.showInDrawer)
-	mb.RegisterEventFunc(actions.DeleteConfirmation, mb.listing.deleteConfirmation)
-	mb.RegisterEventFunc(actions.OpenListingDialog, mb.listing.openListingDialog)
+// unlessDisabled runs ef, or refuses the request when DisableDefaultEventFuncs switched id off.
+// Checked per request, so a model switched off after the handler was built is refused too.
+func (mb *ModelBuilder) unlessDisabled(id string, ef web.EventFunc) web.EventFunc {
+	return func(ctx *web.EventContext) (r web.EventResponse, err error) {
+		if mb.disabledEventFuncs[id] {
+			ShowMessage(&r, MustGetMessages(ctx.R).PermissionDenied, "warning")
+			return r, nil
+		}
+		return ef(ctx)
+	}
+}
 
-	// list editor
-	mb.RegisterEventFunc(actions.AddRowEvent, addListItemRow(mb))
-	mb.RegisterEventFunc(actions.RemoveRowEvent, removeListItemRow(mb))
-	mb.RegisterEventFunc(actions.SortEvent, sortListItems(mb))
+// DisableDefaultEventFuncs switches off default event funcs presets registers on every model
+// (actions.New, actions.Edit, actions.Validate, actions.Update, actions.DoDelete and the others),
+// for a model whose screens never use them. A default event func stays reachable by name whatever
+// the model's screens offer, and it works on the model's default editing, past whatever its screens
+// check; a switched-off one answers with a permission-denied message and does nothing.
+//
+// It panics on an id that is not a default event func's, so a typo cannot leave one on.
+func (mb *ModelBuilder) DisableDefaultEventFuncs(eventFuncIDs ...string) *ModelBuilder {
+	known := map[string]bool{}
+	for _, d := range mb.defaultEventFuncs() {
+		known[d.id] = true
+	}
+	if mb.disabledEventFuncs == nil {
+		mb.disabledEventFuncs = map[string]bool{}
+	}
+	for _, id := range eventFuncIDs {
+		if !known[id] {
+			panic(fmt.Sprintf("presets: %q is not a default event func", id))
+		}
+		mb.disabledEventFuncs[id] = true
+	}
+	return mb
 }
 
 func (mb *ModelBuilder) NewModel() (r interface{}) {
