@@ -151,7 +151,8 @@ func (mb *ModelBuilder) registerDefaultEventFuncs() {
 }
 
 // unlessDisabled runs ef, or refuses the request when DisableDefaultEventFuncs switched id off.
-// Checked per request, so a model switched off after the handler was built is refused too.
+// It reads disabledEventFuncs without a lock: like the model's other options, it is set while
+// the admin is configured, before it serves requests.
 func (mb *ModelBuilder) unlessDisabled(id string, ef web.EventFunc) web.EventFunc {
 	return func(ctx *web.EventContext) (r web.EventResponse, err error) {
 		if mb.disabledEventFuncs[id] {
@@ -169,6 +170,8 @@ func (mb *ModelBuilder) unlessDisabled(id string, ef web.EventFunc) web.EventFun
 // check; a switched-off one answers with a permission-denied message and does nothing.
 //
 // It panics on an id that is not a default event func's, so a typo cannot leave one on.
+// Call it while configuring the model, before the admin serves requests: it is not safe to call
+// concurrently with them.
 func (mb *ModelBuilder) DisableDefaultEventFuncs(eventFuncIDs ...string) *ModelBuilder {
 	known := map[string]bool{}
 	for _, d := range mb.defaultEventFuncs() {
@@ -188,7 +191,8 @@ func (mb *ModelBuilder) DisableDefaultEventFuncs(eventFuncIDs ...string) *ModelB
 
 // DisableDefaultEventFuncsExcept switches off every default event func but the ones named, as
 // DisableDefaultEventFuncs does, for a model that uses only a few of them. A default event func
-// presets adds later is switched off too.
+// presets adds later is switched off too. Like DisableDefaultEventFuncs, call it while configuring
+// the model.
 func (mb *ModelBuilder) DisableDefaultEventFuncsExcept(keep ...string) *ModelBuilder {
 	var off []string
 	for _, d := range mb.defaultEventFuncs() {
