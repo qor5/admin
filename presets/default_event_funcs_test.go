@@ -44,3 +44,11 @@ func TestDisableDefaultEventFuncsExcept(t *testing.T) {
 	}()
 	New().Model(&disableDefaultEventsModel{}).DisableDefaultEventFuncsExcept("presets_OpenListingDialg")
 }
+
+func TestDisableDefaultEventFuncsExceptIgnoresDuplicates(t *testing.T) {
+	mb := New().Model(&disableDefaultEventsModel{})
+	mb.DisableDefaultEventFuncsExcept(actions.OpenListingDialog, actions.OpenListingDialog)
+	if mb.disabledEventFuncs[actions.OpenListingDialog] || !mb.disabledEventFuncs[actions.New] {
+		t.Fatal("duplicate IDs should have the same effect as a single ID")
+	}
+}

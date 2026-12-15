@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
-	"slices"
 	"strings"
 
 	"github.com/iancoleman/strcase"
@@ -194,14 +193,22 @@ func (mb *ModelBuilder) DisableDefaultEventFuncs(eventFuncIDs ...string) *ModelB
 // presets adds later is switched off too. Like DisableDefaultEventFuncs, call it while configuring
 // the model.
 func (mb *ModelBuilder) DisableDefaultEventFuncsExcept(keep ...string) *ModelBuilder {
+	defaults := mb.defaultEventFuncs()
+	kept := make(map[string]bool, len(defaults))
+	for _, d := range defaults {
+		kept[d.id] = false
+	}
+	for _, id := range keep {
+		if _, ok := kept[id]; !ok {
+			panic(fmt.Sprintf("presets: %q is not a default event func", id))
+		}
+		kept[id] = true
+	}
 	var off []string
-	for _, d := range mb.defaultEventFuncs() {
-		if !slices.Contains(keep, d.id) {
+	for _, d := range defaults {
+		if !kept[d.id] {
 			off = append(off, d.id)
 		}
-	}
-	if len(off)+len(keep) != len(mb.defaultEventFuncs()) {
-		panic(fmt.Sprintf("presets: %q names an id that is not a default event func", keep))
 	}
 	return mb.DisableDefaultEventFuncs(off...)
 }
