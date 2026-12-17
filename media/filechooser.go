@@ -273,22 +273,31 @@ func renderFileChooserDialogContent(ctx *web.EventContext, r *web.EventResponse,
 	})
 }
 
+// copyURLExpr returns the JS expression that the "copy image URL" menu writes
+// to the clipboard. Storage URLs are usually scheme-relative ("//host/path")
+// or root-relative ("/path"), so the scheme has to be filled in on copy. It is
+// taken from the admin page itself instead of being hard-coded: a hard-coded
+// "http:" ends up in content pasted into pages served over HTTPS, where
+// browsers and WebViews treat it as mixed or cleartext content and may refuse
+// to load it.
+func copyURLExpr(src string) string {
+	switch {
+	case strings.HasPrefix(src, "//"):
+		return fmt.Sprintf("$event.view.window.location.protocol+%q", src)
+	case strings.HasPrefix(src, "/"):
+		return fmt.Sprintf("$event.view.window.location.origin+%q", src)
+	default:
+		return fmt.Sprintf("%q", src)
+	}
+}
+
 func fileComponent(mb *Builder, field string, tab string, ctx *web.EventContext, f *media_library.MediaLibrary, msgr *Messages, cfg *media_library.MediaBoxConfig, initCroppingVars *[]string, event *string, menus *[]h.HTMLComponent, inMediaLibrary bool) (title, content h.HTMLComponent) {
 	_, needCrop := mergeNewSizes(f, cfg)
 	croppingVar := fileCroppingVarName(f.ID)
 	*initCroppingVars = append(*initCroppingVars, fmt.Sprintf("%s: false", croppingVar))
 
 	src := f.File.URL()
-	fullSrc := src
-	if !strings.HasPrefix(fullSrc, "http") {
-		if strings.HasPrefix(src, "//") {
-			fullSrc = fmt.Sprintf("%q", "http:"+src)
-		} else {
-			fullSrc = fmt.Sprintf("'http://'+$event.view.window.location.host+%q", src)
-		}
-	} else {
-		fullSrc = fmt.Sprintf("%q", src)
-	}
+	fullSrc := copyURLExpr(src)
 	*menus = append(*menus,
 		h.If(mb.updateDescIsAllowed(ctx.R, f) == nil,
 			VListItem(
