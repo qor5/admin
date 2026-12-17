@@ -2,6 +2,7 @@ package media
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"fmt"
 	"mime/multipart"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/qor5/admin/v3/media/base"
 	"github.com/qor5/admin/v3/media/media_library"
+	"github.com/qor5/admin/v3/media/oss"
 	"github.com/qor5/admin/v3/presets"
 )
 
@@ -276,20 +278,33 @@ func renderFileChooserDialogContent(ctx *web.EventContext, r *web.EventResponse,
 // copyURLExpr returns the JS expression that the "copy image URL" menu writes
 // to the clipboard. Storage URLs are usually scheme-relative ("//host/path")
 // or root-relative ("/path"), so the scheme has to be filled in on copy.
-// Scheme-relative URLs come from remote storage and always get "https:": the
-// copied URL is pasted into pages served over HTTPS, where browsers and
-// WebViews treat "http:" as mixed or cleartext content and may refuse to load
-// it. Root-relative URLs are served by the admin itself, so they take its
-// origin.
+// Scheme-relative URLs take the scheme of the storage endpoint: the URL
+// template strips "http://"/"https://" from the endpoint when the URL is
+// saved, so the endpoint is the only place left that says which one the
+// storage serves. Root-relative URLs are served by the admin itself, so they
+// take its origin.
 func copyURLExpr(src string) string {
 	switch {
 	case strings.HasPrefix(src, "//"):
-		return fmt.Sprintf("%q", "https:"+src)
+		return fmt.Sprintf("%q", storageScheme()+src)
 	case strings.HasPrefix(src, "/"):
 		return fmt.Sprintf("$event.view.window.location.origin+%q", src)
 	default:
 		return fmt.Sprintf("%q", src)
 	}
+}
+
+// storageScheme returns "http:" only when the storage endpoint is configured
+// with "http://" (e.g. a local S3-compatible server without TLS). Endpoints
+// without a scheme, such as the default S3 host or a bare CDN host, get
+// "https:": the copied URL is pasted into pages served over HTTPS, where
+// browsers and WebViews treat "http:" as mixed or cleartext content and may
+// refuse to load it.
+func storageScheme() string {
+	if strings.HasPrefix(oss.Storage.GetEndpoint(context.Background()), "http://") {
+		return "http:"
+	}
+	return "https:"
 }
 
 func fileComponent(mb *Builder, field string, tab string, ctx *web.EventContext, f *media_library.MediaLibrary, msgr *Messages, cfg *media_library.MediaBoxConfig, initCroppingVars *[]string, event *string, menus *[]h.HTMLComponent, inMediaLibrary bool) (title, content h.HTMLComponent) {
