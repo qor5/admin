@@ -275,15 +275,16 @@ func renderFileChooserDialogContent(ctx *web.EventContext, r *web.EventResponse,
 
 // copyURLExpr returns the JS expression that the "copy image URL" menu writes
 // to the clipboard. Storage URLs are usually scheme-relative ("//host/path")
-// or root-relative ("/path"), so the scheme has to be filled in on copy. It is
-// taken from the admin page itself instead of being hard-coded: a hard-coded
-// "http:" ends up in content pasted into pages served over HTTPS, where
-// browsers and WebViews treat it as mixed or cleartext content and may refuse
-// to load it.
+// or root-relative ("/path"), so the scheme has to be filled in on copy.
+// Scheme-relative URLs come from remote storage and always get "https:": the
+// copied URL is pasted into pages served over HTTPS, where browsers and
+// WebViews treat "http:" as mixed or cleartext content and may refuse to load
+// it. Root-relative URLs are served by the admin itself, so they take its
+// origin.
 func copyURLExpr(src string) string {
 	switch {
 	case strings.HasPrefix(src, "//"):
-		return fmt.Sprintf("$event.view.window.location.protocol+%q", src)
+		return fmt.Sprintf("%q", "https:"+src)
 	case strings.HasPrefix(src, "/"):
 		return fmt.Sprintf("$event.view.window.location.origin+%q", src)
 	default:

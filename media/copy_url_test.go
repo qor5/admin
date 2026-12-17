@@ -9,9 +9,9 @@ func TestCopyURLExpr(t *testing.T) {
 		want string
 	}{
 		{
-			name: "scheme-relative URL takes the admin page scheme",
+			name: "scheme-relative URL gets https",
 			src:  "//cdn.example.test/system/media_libraries/1/file.jpg",
-			want: `$event.view.window.location.protocol+"//cdn.example.test/system/media_libraries/1/file.jpg"`,
+			want: `"https://cdn.example.test/system/media_libraries/1/file.jpg"`,
 		},
 		{
 			name: "root-relative URL takes the admin page origin",
