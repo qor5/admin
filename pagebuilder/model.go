@@ -784,6 +784,7 @@ func (b *ModelBuilder) copyContainersToAnotherPage(db *gorm.DB, pageID int, page
 			ModelID:       newModelID,
 			DisplayOrder:  c.DisplayOrder,
 			Shared:        c.Shared,
+			Hidden:        c.Hidden,
 			Locale: l10n.Locale{
 				LocaleCode: toPageLocale,
 			},
