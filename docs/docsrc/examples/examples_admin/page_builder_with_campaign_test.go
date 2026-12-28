@@ -653,6 +653,33 @@ func TestPageBuilderCampaign(t *testing.T) {
 			},
 		},
 		{
+			Name:  "Page Builder Duplicate A Page Keeps Hidden Containers",
+			Debug: true,
+			ReqFunc: func() *http.Request {
+				pageBuilderPageData.TruncatePut(dbr)
+				if err := TestDB.Model(&pagebuilder.Container{}).Where("id = ?", 2).Update("hidden", true).Error; err != nil {
+					t.Fatal(err)
+				}
+				return NewMultipartBuilder().
+					PageURL("/pages/1_2024-05-20-v01").
+					EventFunc(publish.EventDuplicateVersion).
+					BuildEventFuncRequest()
+			},
+			EventResponseMatch: func(t *testing.T, er *TestEventResponse) {
+				var containers []*pagebuilder.Container
+				TestDB.Order("display_order ASC").Find(&containers, "page_id = ? AND page_version <> ?", 1, "2024-05-20-v01")
+				if len(containers) != 2 {
+					t.Fatalf("got %d duplicated containers, want 2", len(containers))
+				}
+				if containers[0].Hidden {
+					t.Error("visible container became hidden after duplicating")
+				}
+				if !containers[1].Hidden {
+					t.Error("hidden container became visible after duplicating")
+				}
+			},
+		},
+		{
 			Name:  "Update Category",
 			Debug: true,
 			ReqFunc: func() *http.Request {
