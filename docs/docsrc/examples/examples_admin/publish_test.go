@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/qor5/admin/v3/presets"
+	"github.com/qor5/admin/v3/presets/actions"
 	"github.com/qor5/admin/v3/presets/gorm2op"
 	"github.com/qor5/admin/v3/publish"
 	"github.com/qor5/web/v3"
@@ -291,6 +292,46 @@ func TestPublish(t *testing.T) {
 			},
 			ExpectPortalUpdate0ContainsInOrder: []string{"Rename Version", "Cancel", "OK", "2024-05-20-v01"},
 		},
+	}
+
+	// The version list dialog's default editing and detailing have none of the parent model's
+	// scoping, validators or save logic, so presets' default events on it, all but the listing
+	// dialog, are refused, render nothing and change nothing.
+	productRow := func(t *testing.T) (count int64, name string) {
+		t.Helper()
+		require.NoError(t, TestDB.Table("with_publish_products").Where("id = 1 AND version = ?", "2024-05-20-v01").Count(&count).Error)
+		if count > 0 {
+			require.NoError(t, TestDB.Table("with_publish_products").Select("name").Where("id = 1 AND version = ?", "2024-05-20-v01").Scan(&name).Error)
+		}
+		return count, name
+	}
+	for _, event := range []string{
+		actions.New, actions.Edit, actions.Validate, actions.Update, actions.DoDelete,
+		actions.DetailingDrawer, actions.Action, actions.DoAction, actions.DeleteConfirmation,
+		actions.AddRowEvent, actions.RemoveRowEvent, actions.SortEvent,
+	} {
+		cases = append(cases, multipartestutils.TestCase{
+			Name:  "version dialog refuses " + event,
+			Debug: true,
+			ReqFunc: func() *http.Request {
+				publishData.TruncatePut(dbr)
+				return multipartestutils.NewMultipartBuilder().
+					PageURL("/with-publish-products-version-list-dialog").
+					EventFunc(event).
+					Query(presets.ParamID, "1_2024-05-20-v01").
+					AddField("Name", "Changed Through The Dialog").
+					AddField("Price", "1").
+					BuildEventFuncRequest()
+			},
+			EventResponseMatch: func(t *testing.T, er *multipartestutils.TestEventResponse) {
+				require.Contains(t, er.RunScript, "permission denied")
+				require.Empty(t, er.UpdatePortals)
+				require.NotContains(t, er.Body, "Hello Product")
+				count, name := productRow(t)
+				require.Equal(t, int64(1), count, "the version must not be deleted")
+				require.Equal(t, "Hello Product", name, "the version must not be changed")
+			},
+		})
 	}
 
 	for _, c := range cases {
