@@ -75,8 +75,8 @@ github.com/aymerick/douceur v0.2.0/go.mod h1:wlT5vV2O3h55X9m7iVYN0TBM0NH/MmbLnd3
 github.com/benbjohnson/clock v1.1.0/go.mod h1:J11/hYXuz8f4ySSvYwY0FKfm+ezbsZBKZxNJlLklBHA=
 github.com/bodgit/plumbing v1.3.0 h1:pf9Itz1JOQgn7vEOE7v7nlEfBykYqvUYioC61TwWCFU=
 github.com/bodgit/plumbing v1.3.0/go.mod h1:JOTb4XiRu5xfnmdnDJo6GmSbSbtSyufrsyZFByMtKEs=
-github.com/bodgit/sevenzip v1.6.6 h1:OJZZBxQ22ThKbbUHvcBA3o5pw8GqEOf6GTPSquI8MMs=
-github.com/bodgit/sevenzip v1.6.6/go.mod h1:V6zP3wyvMoe5rEIkZ2EW1SHB4lx2EgyzZ6zRYxzEYpI=
+github.com/bodgit/sevenzip v1.6.10 h1:/jE83Avbjdl2zmGd38Z9RIj/ETT/a7eitFVUgcmgHZo=
+github.com/bodgit/sevenzip v1.6.10/go.mod h1:V6zP3wyvMoe5rEIkZ2EW1SHB4lx2EgyzZ6zRYxzEYpI=
 github.com/bodgit/windows v1.0.1 h1:tF7K6KOluPYygXa3Z2594zxlkbKPAOvqr97etrGNIz4=
 github.com/bodgit/windows v1.0.1/go.mod h1:a6JLwrB4KrTR5hBpp8FI9/9W9jJfeQ2h4XDXU74ZCdM=
 github.com/boombuler/barcode v1.0.1-0.20190219062509-6c824513bacc/go.mod h1:paBWMcWSl3LHKBqUq+rly7CNSldXjb2rDl3JlRe0mD8=
